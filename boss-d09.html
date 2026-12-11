@@ -19,7 +19,14 @@ buds.forEach((n,i)=>{if(!n.next||t>n.next){n.next=t+rand(2,4);let spots=[[40,130
 hunger-=dt;if(hunger<=0)die('LAPAR LIAO!');if(state!=='play'){draw();raf=requestAnimationFrame(loop);return}
 grill.forEach((a,i)=>{a.age+=dt;if(a.age>6.5){a.age=0;a.k=Math.floor(rand(0,3))}if(!job&&lock<=0&&Math.hypot(x-a.x,y-267)<26&&a.age>=2&&a.age<5.5){let points=[10,20,50][a.k]*(mode==='away'?2:1);score+=points;best=Math.max(best,score);hunger=8;refill=.45;serve.push({i,k:a.k,age:0});a.age=0;announce('SEDAP! +'+points);beep(880);if(mode==='away'&&!gift&&life<3&&Math.random()<.12){gift=true;life++;announce('BUDDY MUACK! +1 LIFE')}}});serve.forEach(f=>f.age+=dt);serve=serve.filter(f=>f.age<1.2);
 spawn-=dt;if(spawn<=0){spawn=3;add(life<3&&Math.random()<.12?'heart':['report','cloth','books'][Math.floor(rand(0,3))],rand(35,325),rand(290,340))}items.forEach(i=>i.age+=dt);items=items.filter(i=>i.age<i.ttl);if(!job&&protect<=0&&lock<=0){let i=items.find(i=>Math.hypot(i.x-x,i.y-y)<23);if(i)collect(i)}
-if(score>=800){state='finale';finalT=0;beep(880)}draw();raf=requestAnimationFrame(loop)}
+if(score>=800){
+  $('score').textContent=score;
+  $('best').textContent=best;
+  try{localStorage.setItem('bossD09best',best)}catch(e){}
+  state='finale';
+  finalT=0;
+  beep(880)
+}draw();raf=requestAnimationFrame(loop)}
 let kopiTint=0;function kopiColor(a,b){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-kopiTint)+parseInt(b.slice(i,i+2),16)*kopiTint).toString(16).padStart(2,'0')).join('')}function plant(x,y){r(x-9,y,18,15,'#79583c');r(x-7,y+2,14,11,'#c48d63');r(x-2,y-21,4,23,'#526a45');o(x-7,y-13,7,10,'#719b68');o(x+7,y-18,7,11,'#8eb56c');o(x,y-25,6,9,'#629858')}function gardenDesk(x,y){r(x-31,y,62,8,'#79583c');r(x-29,y-4,58,7,'#d4ae7a');r(x-26,y+8,5,12,'#79583c');r(x+21,y+8,5,12,'#79583c');r(x-17,y-13,33,12,'#fff3d8');txt('REPORT',x,y-5,6)}function chef(x,y,k='front',z=1){boss(x,y,k,z);g.save();g.translate(x,y);g.scale(z,z);if(k==='front'||k==='good'){r(-19,-32,38,8,'#795038');r(-17,-30,34,5,'#fff3df');r(-12,-39,24,10,'#fff3df');r(-12,16,24,15,'#d8a46c');r(-9,21,18,7,'#f5d6a0');r(22,8,4,22,'#795038');r(18,4,12,8,'#b8b6ad')}g.restore()}
 function food(x,y,k){g.save();g.translate(x,y);if(k===0){r(-6,-19,12,36,'#795038');r(-9,-16,18,27,'#f4c56e');for(let j=0;j<5;j++)for(let i=0;i<3;i++)r(-7+i*5,-14+j*5,4,4,'#ffe49a');p([[-9,2],[-2,15],[-2,5]],'#719b68');p([[9,2],[2,15],[2,5]],'#526a45')}else if(k===1){r(-2,-20,4,42,'#795038');for(let j=0;j<4;j++){r(-10,-16+j*9,20,8,'#795038');r(-8,-15+j*9,16,6,['#dc6754','#f4c56e','#8bb16a','#b795ce'][j])}}else{r(-2,-14,4,36,'#795038');r(-12,-15,24,22,'#795038');r(-10,-13,20,18,'#fff3df');r(-8,-11,16,4,'#fff');r(-9,0,18,5,'#d6a17c')}g.restore()}
 function pet(i,x,y,work=false){if(i===0)snake(x,y,work?'office':'chill',.8);else if(i===1)fish(x,y,true);else oyen(x,y,work?'office':'chill',.8)}
