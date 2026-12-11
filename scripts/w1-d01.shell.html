@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAKAN ULAR — World 1.0 Family Edition</title>
+<style>
+body {
+  margin: 0 auto;
+  max-width: 420px;
+  padding-top: env(safe-area-inset-top);
+  background: #f4f5d9;
+  color: #304b32;
+  font: bold 13px monospace;
+  text-align: center;
+}
+header, #travel { padding: 8px; }
+button {
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 2px solid #365b2c;
+  border-radius: 5px;
+  background: #c5e65a;
+  color: inherit;
+  font: inherit;
+}
+iframe { display: block; width: 100%; border: 0; }
+</style>
+</head>
+<body>
+<header>WORLD 1.0 · FAMILY EDITION <div id="objective" aria-live="polite"></div></header>
+<div id="travel" hidden>
+  <button id="ff" type="button" aria-pressed="false">FF 2×</button>
+  <button id="skip" type="button">Skip</button>
+</div>
+<div id="stage"></div>
+<noscript>Enable JavaScript to play MAKAN ULAR.</noscript>
+<script>
+// Generated from the original playtest artwork and gameplay by scripts/build-w1-d01.mjs.
+/* SCENE_SOURCES */
+const floors = ['CUO', 'IKAN', 'OYEN', 'BOSS'];
+const targets = [400, 500, 600, 800];
+const stage = document.querySelector('#stage');
+const objective = document.querySelector('#objective');
+const travel = document.querySelector('#travel');
+const fastForward = document.querySelector('#ff');
+const skip = document.querySelector('#skip');
+const storageKey = 'makanUlar.w1-d01';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+const seen = new Set(Array.isArray(saved.seen) ? saved.seen : []);
+let best = Number.isFinite(saved.best) ? Math.max(0, saved.best) : 0;
+let run = { score: 0, life: 1, sound: true };
+let index = 0;
+let film = null;
+
+function persist() {
+  try { localStorage.setItem(storageKey, JSON.stringify({best, seen: [...seen]})); } catch {}
+}
+
+function saveBest(score) {
+  if (score > best) {
+    best = score;
+    persist();
+  }
+}
+
+function record(snapshot) {
+  run = { score: snapshot.score, life: snapshot.life, sound: snapshot.sound };
+  saveBest(snapshot.best);
+}
+
+function showFilm(id) {
+  film = {id, rate: 1, skip: false};
+  travel.hidden = !seen.has(id);
+  fastForward.setAttribute('aria-pressed', 'false');
+}
+
+function finishFilm() {
+  if (!film) return;
+  seen.add(film.id);
+  persist();
+  film = null;
+  travel.hidden = true;
+}
+
+fastForward.onclick = () => {
+  if (!film || travel.hidden) return;
+  film.rate = film.rate === 1 ? 2 : 1;
+  fastForward.setAttribute('aria-pressed', String(film.rate === 2));
+};
+
+skip.onclick = () => {
+  if (film && !travel.hidden) film.skip = true;
+};
+
+function mount(source, transition = null) {
+  const frame = document.createElement('iframe');
+  const floor = index + 1;
+  let advancing = false;
+  frame.title = transition ? 'Elevator to ' + floors[index + 1] : floors[index];
+  objective.textContent = transition
+    ? transition.fromFloor + ' → ' + transition.toFloor + ' · SCORE ' + run.score + ' · BEST ' + best + ' · LIFE ' + run.life
+    : '0' + floor + 'F ' + floors[index] + ' · TARGET ' + targets[index];
+  window.worldScene = {
+    ...run, best, floor, ...transition,
+    resize(height) {
+      if (frame.isConnected) frame.style.height = Math.ceil(height + (transition ? 16 : 0)) + 'px';
+    },
+    reached: score => score >= targets[floor - 1],
+    save: record,
+    saveBest,
+    advance(snapshot) {
+      if (advancing) return;
+      advancing = true;
+      record(snapshot);
+      const departure = frame.contentDocument.querySelector('#game');
+      const next = {
+        departure,
+        fromFloor: '0' + floor + 'F',
+        toFloor: '0' + (floor + 1) + 'F',
+        cheer: ['PANNAI ULAR!', 'PANNAI IKAN!', 'PANNAI OYEN!'][index],
+        arrival: ['JOM BUR BUR!', 'MIAO MIAO!', 'BOSS BUSY BBQ!'][index],
+      };
+      showFilm('lift-' + floor);
+      requestAnimationFrame(() => mount(lift, next));
+    },
+    beginFinale(snapshot) {
+      record(snapshot);
+      showFilm('finale');
+    },
+    elapsed(time, delta) {
+      return !film || film.skip ? 8 : Math.min(8, time + delta * film.rate);
+    },
+    endFilm() {
+      if (!film) return;
+      finishFilm();
+      if (transition) {
+        index++;
+        requestAnimationFrame(() => mount(scenes[index]));
+      }
+    },
+    restart() {
+      run = { score: 0, life: 1, sound: run.sound };
+      index = 0;
+      mount(scenes[0]);
+    },
+  };
+  frame.srcdoc = source;
+  stage.replaceChildren(frame);
+  window.scrollTo(0, 0);
+}
+
+mount(scenes[0]);
+</script>
+</body>
+</html>
