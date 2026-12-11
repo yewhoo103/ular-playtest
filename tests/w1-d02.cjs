@@ -36,6 +36,20 @@ async function run(browser) {
   const setup = code => game().evaluate(code => probe.setup(code), code);
   const tick = ms => page.clock.runFor(ms);
 
+  async function trackBusWindows() {
+    await game().evaluate(() => {
+      const context = document.querySelector('#game').getContext('2d');
+      const rectangle = context.rect.bind(context);
+      window.busWindows = [];
+      context.rect = (x, y, width, height) => {
+        if (y === 280 && width === 24 && height === 12) busWindows.push(x);
+        rectangle(x, y, width, height);
+      };
+    });
+  }
+
+  const lastBusWindows = () => game().evaluate(() => busWindows.slice(-4));
+
   async function touchPoint(locator, id) {
     await locator.scrollIntoViewIfNeeded();
     const box = await locator.boundingBox();
@@ -173,12 +187,20 @@ async function run(browser) {
   await tick(110);
   assert.equal((await read()).state, 'play', 'below the actual-entry target');
   assert.equal((await read()).score, 2310);
+  await trackBusWindows();
   await setup('grill[0].k=2; grill[0].age=3;');
   await tick(110);
   assert.equal((await read()).state, 'finale');
   assert.equal(await frame.locator('#score').textContent(), '2360');
-  await tick(8200);
+  await tick(6000);
+  const seats = await lastBusWindows();
+  assert.deepEqual(seats, [120, 148, 176, 204]);
+  await tick(1000);
+  assert((await lastBusWindows()).every((x, i) => x > seats[i]));
+  await tick(1200);
   assert.equal((await read()).state, 'won');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('makanUlar.w1-d02')).seen),
+    ['lift-1', 'lift-2', 'lift-3', 'finale']);
   await page.reload();
   await scene('CUO', {score:0,best:2360,life:1}, 400);
   assert.deepEqual(errors, []);

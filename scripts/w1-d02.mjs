@@ -84,10 +84,20 @@ export function buildD02({scenes, lift, template, replace}) {
     'x=clamp(job.from,25,335);job=null;protect=1.5;clearHeldInput();');
   cuo = replace(cuo, 'Math.abs(i.x-x)<27&&Math.abs(i.y-315)<24',
     "Math.abs(i.x-x)<27&&Math.abs(i.y-315)<24&&(protect<=0||!['report','cloth','books'].includes(i.k))");
+  cuo = replace(cuo, 'best = worldBridge.best;', 'best = worldBridge.best; rounds = worldBridge.cuoRounds;');
+  cuo = replace(cuo, 'rounds++;', 'rounds++; worldBridge.saveCuoRounds(rounds);');
   pages[0] = cuo;
 
   template = replace(template, 'const targets = [400, 500, 600, 800];', 'const gains = [400, 500, 600, 800];');
   template = replace(template, "const storageKey = 'makanUlar.w1-d01';", "const storageKey = 'makanUlar.w1-d02';");
+  template = replace(template, 'const seen =', 'let cuoRounds = Number.isSafeInteger(saved.cuoRounds) && saved.cuoRounds > 0 ? saved.cuoRounds : 0;\nconst seen =');
+  template = replace(template, 'JSON.stringify({best, seen: [...seen]})', 'JSON.stringify({best, cuoRounds, seen: [...seen]})');
+  template = replace(template, '...run, best, floor, ...transition,', `...run, best, floor, ...transition,
+    cuoRounds,
+    saveCuoRounds(rounds) {
+      cuoRounds = rounds;
+      persist();
+    },`);
   template = replace(template, 'const floor = index + 1;', 'const floor = index + 1;\n  const target = run.score + gains[index];');
   template = replace(template, "' · TARGET ' + targets[index]", "' · TARGET ' + target + ' (+' + gains[index] + ')'");
   template = replace(template, 'score >= targets[floor - 1]', 'score >= target');
