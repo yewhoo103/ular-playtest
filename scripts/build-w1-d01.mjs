@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { buildD02 } from './w1-d02.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = file => readFile(new URL(file, root), 'utf8');
@@ -119,12 +120,14 @@ new ResizeObserver(() => parent.worldScene.resize(document.body.scrollHeight))
   .observe(document.body);
 </script>`;
 
+const d02 = process.argv.includes('--d02');
 const template = await read('scripts/w1-d01.shell.html');
-const html = replace(template, '/* SCENE_SOURCES */', `const scenes = ${JSON.stringify(scenes).replaceAll('<', '\\u003c')};
-const lift = ${JSON.stringify(lift).replaceAll('<', '\\u003c')};`);
-const output = new URL('w1-d01.html', root);
+const build = d02 ? buildD02({scenes, lift, template, replace}) : {scenes, lift, template};
+const html = replace(build.template, '/* SCENE_SOURCES */', `const scenes = ${JSON.stringify(build.scenes).replaceAll('<', '\\u003c')};
+const lift = ${JSON.stringify(build.lift).replaceAll('<', '\\u003c')};`);
+const file = d02 ? 'w1-d02.html' : 'w1-d01.html';
 if (process.argv.includes('--check')) {
-  if (html !== await read('w1-d01.html')) throw new Error('Run node scripts/build-w1-d01.mjs');
+  if (html !== await read(file)) throw new Error('Regenerate ' + file);
 } else {
-  await writeFile(output, html);
+  await writeFile(new URL(file, root), html);
 }
