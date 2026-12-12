@@ -2,8 +2,8 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 
 const url = process.env.PLAYTEST_PAGE || 'http://127.0.0.1:3133/w1-d03.html';
-const profiles = [[320,568],[390,844],[430,932],[844,390],[1280,900]];
-const sceneNames = ['CUO','IKAN','OYEN','BOSS'];
+const profiles = [[320,568],[375,667],[390,844],[430,932],[768,1024],[1024,768],[844,390],[1280,900]];
+const sceneNames = ['CUO','BURBUR','OYEN','BOSS'];
 
 async function configure(page, seed) {
   await page.addInitScript(seed => {
@@ -20,7 +20,7 @@ async function configure(page, seed) {
       const scenes = JSON.parse(json).map((source, index) => {
         if (index !== 3) return source;
         return source.replace('start();draw();', `
-          window.testClock = () => t;
+          window.testRooftop = () => ({t, observer, valid: Boolean(buds[observer])});
           const schedule = window.requestAnimationFrame.bind(window);
           window.requestAnimationFrame = callback => {
             window.requestAnimationFrame = schedule;
@@ -90,6 +90,12 @@ async function exercise(browser, width, height, seed, randomize) {
       await fit(page,name + ' cover','#start');
       await frame.locator('#start').tap();
     }
+    const visibleText = await frame.locator('body').innerText();
+    assert(!/\b(?:AH IKAN|IKAN)\b/.test(visibleText),'stale fish display name in '+name);
+    if(i===1) {
+      assert.match(visibleText,/BURBUR LIFE/);
+      assert.match(await page.locator('#objective').textContent(),/BURBUR/);
+    }
     selector = '#controls button';
     await fit(page,width+'×'+height+' '+name,selector);
     if (process.env.SCREENSHOT_DIR && width===390 && seed===1) {
@@ -106,10 +112,20 @@ async function exercise(browser, width, height, seed, randomize) {
         await page.clock.runFor(10+random%30);
       }
     }
+    if (width===390 && seed===1) {
+      await page.setViewportSize({width,height:height-100});
+      await fit(page,'browser chrome resize '+name,selector);
+      await page.setViewportSize({width,height});
+    }
     if (i===3) {
       const bossFrame=page.frames()[1];
       await page.clock.runFor(160);
-      assert(await bossFrame.evaluate(()=>testClock()) > 0, 'BOSS continues after older first frame timestamp');
+      const before = await bossFrame.evaluate(()=>testRooftop());
+      assert(before.t > 0 && before.valid, 'BOSS continues after older first frame timestamp');
+      await page.clock.runFor(1200);
+      const after = await bossFrame.evaluate(()=>testRooftop());
+      assert(after.t > before.t && after.valid && after.observer >= 0 && after.observer < 3);
+
     }
   }
   for (let i=0;i<3;i++) {

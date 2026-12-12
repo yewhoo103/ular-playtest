@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 
 const url = process.env.PLAYTEST_PAGE || new URL('w1-d02.html', process.env.PLAYTEST_URL || 'http://127.0.0.1:3100/').href;
+const fishName = process.env.PLAYTEST_STORAGE_KEY?.endsWith('d03') || url.endsWith('w1-d03.html') ? 'BURBUR' : 'IKAN';
 
 async function instrument(page) {
   await page.route(url, async route => {
@@ -163,15 +164,15 @@ async function run(browser) {
 
   await setup("score=390; best=390; life=2; mode='away'; gift=true; items=[{k:'durian',x,y:315}];");
   await tick(110);
-  await lift('IKAN', {score:410,best:410,life:2}, 500);
+  await lift(fishName, {score:410,best:410,life:2}, 500);
   await setup('hunger=100; spawn=100;');
   await verifyDocument(game(), frame.locator('h1'));
   await cancelInput();
-  await setup("score=830; items=[{k:'shell',x,y:340}];");
+  await setup("job=null; patrolPhase=0; bonus=0; nextBonus=100; spawn=100; score=830; items=[{k:'shell',x,y:340}];");
   await tick(100);
-  assert.equal(await page.locator('iframe').getAttribute('title'), 'IKAN');
+  assert.equal(await page.locator('iframe').getAttribute('title'), fishName);
   assert.equal((await read()).score, 880);
-  await setup("score=900; items=[{k:'leaf',x,y:340},{k:'heart',x,y:340}];");
+  await setup("job=null; patrolPhase=0; bonus=0; nextBonus=100; spawn=100; score=900; items=[{k:'leaf',x,y:340},{k:'heart',x,y:340}];");
   await tick(100);
   await lift('OYEN', {score:920,best:920,life:3}, 600);
   await setup('hunger=100; spawn=100;');
@@ -210,8 +211,8 @@ async function run(browser) {
   await page.locator('#ff').waitFor();
   await page.locator('#ff').tap();
   await tick(4200);
-  await scene('IKAN', {score:410,best:2360,life:1}, 500);
-  await setup("score=900; items=[{k:'leaf',x,y:340}];");
+  await scene(fishName, {score:410,best:2360,life:1}, 500);
+  await setup("job=null; patrolPhase=0; bonus=0; nextBonus=100; spawn=100; score=900; items=[{k:'leaf',x,y:340}];");
   await page.locator('#skip').waitFor();
   await page.locator('#skip').tap();
   await tick(120);

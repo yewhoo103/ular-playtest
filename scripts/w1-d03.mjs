@@ -1,3 +1,5 @@
+import { reconcileScenes } from './w1-d03-gameplay.mjs';
+
 const sceneFit = `<style>
 html, body { height: 100%; margin: 0 auto; }
 body #ular15, body main {
@@ -108,5 +110,5 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
 `);
   template = replace(template, /    resize\(height\) \{\n.*\n    \},\n/, '');
   template = replace(template, "const storageKey = 'makanUlar.w1-d02';", "const storageKey = 'makanUlar.w1-d03';");
-  return {scenes: pages, lift, template};
+  return reconcileScenes({pages,lift,template,replace});
 }
