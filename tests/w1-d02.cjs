@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 
-const url = new URL('w1-d02.html', process.env.PLAYTEST_URL || 'http://127.0.0.1:3100/').href;
+const url = process.env.PLAYTEST_PAGE || new URL('w1-d02.html', process.env.PLAYTEST_URL || 'http://127.0.0.1:3100/').href;
 
 async function instrument(page) {
   await page.route(url, async route => {
@@ -199,11 +199,25 @@ async function run(browser) {
   assert((await lastBusWindows()).every((x, i) => x > seats[i]));
   await tick(1200);
   assert.equal((await read()).state, 'won');
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('makanUlar.w1-d02')).seen),
+  assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).seen,
+    process.env.PLAYTEST_STORAGE_KEY || (url.endsWith('w1-d03.html') ? 'makanUlar.w1-d03' : 'makanUlar.w1-d02')),
     ['lift-1', 'lift-2', 'lift-3', 'finale']);
   await page.reload();
   await scene('CUO', {score:0,best:2360,life:1}, 400);
+
+  await frame.locator('#start').tap();
+  await setup("score=390; mode='away'; gift=true; add('nasi',x,315);");
+  await page.locator('#ff').waitFor();
+  await page.locator('#ff').tap();
+  await tick(4200);
+  await scene('IKAN', {score:410,best:2360,life:1}, 500);
+  await setup("score=900; items=[{k:'leaf',x,y:340}];");
+  await page.locator('#skip').waitFor();
+  await page.locator('#skip').tap();
+  await tick(120);
+  await scene('OYEN', {score:920,best:2360,life:1}, 600);
   assert.deepEqual(errors, []);
+  console.log('PASS full first-view lifts and bus finale, replay FF and Skip');
   console.log('PASS BUG-02: targets 400/910/1520/2330, scores 410/920/1530/2360, LIFE 2/3/2/2, BEST 2360 after reload');
   console.log('PASS BUG-03: touch long-press and selection, drag, context menu and tap styling in shell, four scenes and three lifts; touch cancellation stops movement in every scene');
 }
