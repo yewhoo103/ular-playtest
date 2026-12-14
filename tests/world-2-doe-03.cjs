@@ -1,8 +1,10 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium,webkit}=require('playwright');
-const url=process.env.PLAYTEST_PAGE||'http://127.0.0.1:3138/world-2-doe-03.html';
-const key='makanUlar.world-2-doe-03.v1';
+const tuned=process.env.DOE_ROUND==='04';
+const file=tuned?'world-2-doe-04.html':'world-2-doe-03.html';
+const url=process.env.PLAYTEST_PAGE||('http://127.0.0.1:'+(tuned?3139:3138)+'/'+file);
+const key='makanUlar.world-2-doe-'+(tuned?'04':'03')+'.v1';
 
 function randomTrials(rules,levels){
   let seed=8127;
@@ -32,13 +34,15 @@ async function browserRun(browser,mode,viewport,engine){
   p.on('pageerror',error=>failures.push(error.message));
   const cdp=engine==='chromium'?await p.context().newCDPSession(p):null;
   try{
-    await p.clock.install();
+    const clockStart=new Date();
+    await p.clock.install({time:clockStart});
+    if(tuned&&mode==='market')await p.clock.pauseAt(new Date(clockStart.getTime()+1000));
     await p.route(url,async route=>{
       const r=await route.fetch();
       let html=await r.text();
       html=html.replace(/^const riverFrame=(.*);$/m,(_,json)=>{
         const source=JSON.parse(json).replace('requestAnimationFrame(frame);\n</script>',
-          'window.inspectRiver=()=>({session,phase,banked,best,film,audio:Boolean(audio)});requestAnimationFrame(frame);\n</script>');
+          'window.inspectRiver=()=>({session,phase,banked,best,film,audio:Boolean(audio),beats:typeof beats==="undefined"?0:beats});requestAnimationFrame(frame);\n</script>');
         return 'const riverFrame='+JSON.stringify(source).replaceAll('<','\\u003c')+';';
       });
       html=html.replace(/^const scenes = (.*);$/m,(_,json)=>{
@@ -63,6 +67,7 @@ async function browserRun(browser,mode,viewport,engine){
     const target=async(title,control='#start')=>{
       await p.waitForFunction(title=>document.querySelector('iframe')?.title===title,title);
       await frame.locator(control).waitFor();
+      if(tuned)await tick(40);
     };
     let base=0,initialLife=1;
     if(mode!=='market'){
@@ -131,16 +136,23 @@ async function browserRun(browser,mode,viewport,engine){
           if((await inspect()).session.lane===log.lane)await toLane(log.lane===0?1:0);
           await at(log.at+.10);
         }
-        await toLane(dock.lane);
+        await toLane(tuned&&dock.alt!==null?dock.alt:dock.lane);
         await at(dock.at-.62);
-        const held=(await inspect()).session.t;
         await holdSend(true);
-        await at(held+.61);
+        const held=(await inspect()).session.charge;
+        assert(held!==null,initial.level.id+' SEND pointer not active');
+        await at(Math.max(dock.at,held+.61));
         if(i===0&&dock.at===4.8)await shot('w2-live-0');
         await holdSend(false);
         await tick(75);
         const checked=(await inspect()).session.docks.find(other=>other.at===dock.at);
         assert.equal(checked.status,'hit',initial.level.id+' dock '+dock.at+' release at '+(await inspect()).session.t);
+        if(tuned&&i===0&&dock.bonus){
+          assert((await inspect()).session.partyUsed,'first express completes the four-Buddy chain');
+          await tick(340);
+          assert((await inspect()).beats>0,'DJ motif started');
+          await shot('team-fever');
+        }
         if(dock===initial.docks[1])await shot('w2-live-'+i);
         assert(!(await saved())?.riverRecords?.mehMeh);
       }
@@ -172,6 +184,11 @@ async function browserRun(browser,mode,viewport,engine){
       assert.equal((await inspect()).session.points,0);
       await tick(18000);
       assert.equal((await inspect()).phase,'retry');
+      if(tuned){
+        assert.match(await frame.locator('#notice').textContent(),/Two docks in a row! −1 LIFE/);
+        assert.equal(await frame.locator('#life').textContent(),'0');
+        await shot('miss-life');
+      }
       assert(!(await saved())?.riverRecords?.mehMeh);
     }
     let record;
@@ -190,6 +207,11 @@ async function browserRun(browser,mode,viewport,engine){
     }
     assert(record.session.life>=initialLife);
     assert.equal((await saved()).riverRecords[mode].best,base);
+    if(tuned){
+      const awards=(await saved()).riverRecords.achievements[mode];
+      assert(awards.bestCombo>=5);
+      assert(awards.perfectRoutes.length>0);
+    }
     await frame.locator('#routes-back').tap();
     await p.reload();
     assert.match(await p.locator('#crew-status').textContent(),/MEH MEH — 咩咩 unlocked/);
@@ -202,7 +224,7 @@ async function browserRun(browser,mode,viewport,engine){
 
 (async()=>{
   const decode=file=>fs.readFileSync(file,'utf8').match(/^const (?:scenes|lift) = .+;$/gm);
-  assert.deepEqual(decode('world-2-doe-03.html'),decode('w1-d03-ui.html'));
+  assert.deepEqual(decode(file),decode('w1-d03-ui.html'));
   const {ferryRules}=await import('../scripts/ferry/rules.mjs');
   const {ferryLevels}=await import('../scripts/ferry/routes.mjs');
   const sample=ferryRules.create(ferryLevels[0],1);
@@ -211,7 +233,7 @@ async function browserRun(browser,mode,viewport,engine){
   ferryRules.release(sample);assert.equal(sample.points,60);
   sample.t=9.1;ferryRules.hold(sample);sample.t=9.4;ferryRules.release(sample);
   assert.equal(sample.points,60);
-  console.log('Random-input clears out of 500 per scene: '+randomTrials(ferryRules,ferryLevels).join(' / '));
+  if(!tuned)console.log('DOE 03 random-input clears out of 500 per scene: '+randomTrials(ferryRules,ferryLevels).join(' / '));
   const engine=process.env.BROWSER==='webkit'?'webkit':'chromium';
   const b=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{}:{executablePath:process.env.CHROMIUM_PATH});
   try{

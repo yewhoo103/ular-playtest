@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
-const url=process.env.PLAYTEST_PAGE||'http://127.0.0.1:3138/world-2-doe-03.html';
+const tuned=process.env.DOE_ROUND==='04';
+const url=process.env.PLAYTEST_PAGE||(tuned?'http://127.0.0.1:3139/world-2-doe-04.html':'http://127.0.0.1:3138/world-2-doe-03.html');
 
 (async()=>{
   const useWebkit=process.env.BROWSER==='webkit';
@@ -20,10 +21,15 @@ const url=process.env.PLAYTEST_PAGE||'http://127.0.0.1:3138/world-2-doe-03.html'
       for(let index=0;index<4;index++){
         if(index)await page.evaluate(index=>{riverIndex=index;mountRiver();},index);
         await frame.locator('#send').waitFor();
-        const metrics=await page.evaluate(()=>{
+        const metrics=await page.evaluate(tuned=>{
           const iframe=document.querySelector('iframe');
           const doc=iframe.contentDocument;
+          const centered=()=>{
+            const button=doc.querySelector('#sound').getBoundingClientRect(),send=doc.querySelector('#send').getBoundingClientRect();
+            return button.top>=send.bottom&&Math.abs((button.left+button.right)-(send.left+send.right))<1;
+          };
           return {
+            sound:!tuned||centered(),
             noScroll:document.documentElement.scrollHeight<=innerHeight&&doc.documentElement.scrollHeight<=iframe.clientHeight,
             fits:[...doc.querySelectorAll('#game,#left,#send,#right,#sound')].every(e=>{
               const b=e.getBoundingClientRect();
@@ -31,8 +37,8 @@ const url=process.env.PLAYTEST_PAGE||'http://127.0.0.1:3138/world-2-doe-03.html'
             }),
             targets:[...doc.querySelectorAll('.controls button')].every(e=>e.offsetHeight>=44&&e.offsetWidth>=44),
           };
-        });
-        assert.deepEqual(metrics,{noScroll:true,fits:true,targets:true},width+'×'+height+' route '+(index+1));
+        },tuned);
+        assert.deepEqual(metrics,{sound:true,noScroll:true,fits:true,targets:true},width+'×'+height+' route '+(index+1));
       }
       assert.deepEqual(errors,[]);
       await page.close();

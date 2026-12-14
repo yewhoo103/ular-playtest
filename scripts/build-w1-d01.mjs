@@ -126,7 +126,8 @@ new ResizeObserver(() => parent.worldScene.resize(document.body.scrollHeight))
 </script>`;
 
 const doe2 = process.argv.includes('--world-2-doe-02');
-const doe3 = process.argv.includes('--world-2-doe-03');
+const doe4 = process.argv.includes('--world-2-doe-04');
+const doe3 = doe4 || process.argv.includes('--world-2-doe-03');
 const world2 = doe2 || doe3 || process.argv.includes('--world-2');
 const d03UI = world2 || process.argv.includes('--d03-ui');
 const d03 = d03UI || process.argv.includes('--d03');
@@ -137,10 +138,10 @@ if (d03) build = buildD03({...build, replace});
 if (d03UI) build = refineD03UI({...build, replace});
 if (world2) build = extendWorld({...build, replace});
 if (doe2) build = await integrateLongkang({...build,replace});
-if (doe3) build = await integrateRiverPost({...build,replace});
+if (doe3) build = await integrateRiverPost({...build,replace,teamFever:doe4});
 const html = replace(build.template, '/* SCENE_SOURCES */', `const scenes = ${JSON.stringify(build.scenes).replaceAll('<', '\\u003c')};
 const lift = ${JSON.stringify(build.lift).replaceAll('<', '\\u003c')};`);
-const file = doe3 ? 'world-2-doe-03.html' : doe2 ? 'world-2-doe-02.html' : world2 ? 'world-2-experiment.html' : d03UI ? 'w1-d03-ui.html' : d03 ? 'w1-d03.html' : d02 ? 'w1-d02.html' : 'w1-d01.html';
+const file = doe4 ? 'world-2-doe-04.html' : doe3 ? 'world-2-doe-03.html' : doe2 ? 'world-2-doe-02.html' : world2 ? 'world-2-experiment.html' : d03UI ? 'w1-d03-ui.html' : d03 ? 'w1-d03.html' : d02 ? 'w1-d02.html' : 'w1-d01.html';
 if (process.argv.includes('--check')) {
   if (html !== await read(file)) throw new Error('Regenerate ' + file);
 } else {

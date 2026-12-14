@@ -1,9 +1,12 @@
 import {readFile} from 'node:fs/promises';
 import {ferryLevels} from './ferry/routes.mjs';
+import {addTeamFever} from './ferry/round-04.mjs';
 
-export async function integrateRiverPost({scenes,lift,template,replace}) {
+export async function integrateRiverPost({scenes,lift,template,replace,teamFever=false}) {
   const read=name=>readFile(new URL('./ferry/'+name,import.meta.url),'utf8');
-  const [shell,rules,art,play]=await Promise.all(['frame.html','rules.mjs','art.js','play.js'].map(read));
+  const [baseShell,baseRules,baseArt,basePlay]=await Promise.all(['frame.html','rules.mjs','art.js','play.js'].map(read));
+  const base={shell:baseShell,rules:baseRules,art:baseArt,play:basePlay,levels:ferryLevels};
+  const {shell,rules,art,play,levels}=teamFever?await addTeamFever({...base,replace}):base;
   const boss=scenes[3];
   function excerpt(from,to){
     const start=boss.indexOf(from);
@@ -14,7 +17,7 @@ export async function integrateRiverPost({scenes,lift,template,replace}) {
   const cast=excerpt('function r(x,y,w,h,c){','function cloud(')+excerpt('function catDraw(x,y){','function pow(');
   const riverFrame=shell.replace('<!-- GAME -->',()=>'<script>'+rules.replace('export const','const')+'\n'+cast+'\n'+art+'\n'+play+'</script>');
   lift=replace(lift,'const roof=worldBridge.floor===3 || (worldBridge.market && worldBridge.floor===2);','const roof=worldBridge.floor===3;');
-  template=replace(template,/^const marketStops = .*;$/m,`const riverLevels=${JSON.stringify(ferryLevels)};
+  template=replace(template,/^const marketStops = .*;$/m,`const riverLevels=${JSON.stringify(levels)};
 const riverFrame=${JSON.stringify(riverFrame).replaceAll('<','\\u003c')};
 const riverCrew={mehMeh:{name:'MEH MEH — 咩咩',playableFromWorld:3,ability:'Echo Bell (planned)'}};
 const finishedRoutes = new Set();
@@ -94,5 +97,18 @@ function mountRiver(){
   frame.srcdoc=riverFrame;
   stage.replaceChildren(frame);
 }`);
+  if(teamFever){
+    template=replace(template,'World 2.0 River Post','World 2.0 River Post · Team Fever');
+    template=replace(template,'World 2.0 · River Post','World 2.0 · River Post: Team Fever');
+    template=replace(template,'makanUlar.world-2-doe-03.v1','makanUlar.world-2-doe-04.v1');
+    template=replace(template,'clearRoute({points,life,sound})','clearRoute({points,life,sound,perfectClear,bestCombo})');
+    template=replace(template,'points>60+100*level.docks.length','points>110+120*level.docks.length');
+    template=replace(template,'      const final=finishedRoutes.size===riverLevels.length;',`      const final=finishedRoutes.size===riverLevels.length;
+      const awards=riverRecords.achievements || (riverRecords.achievements={});
+      const record=awards[mode] || (awards[mode]={perfectRoutes:[],bestCombo:0});
+      record.bestCombo=Math.max(record.bestCombo,Math.min(level.docks.length,Number(bestCombo)||0));
+      if(perfectClear&&!record.perfectRoutes.includes(level.id))record.perfectRoutes.push(level.id);
+      persist();`);
+  }
   return {scenes,lift,template};
 }
