@@ -31,3 +31,7 @@ The owner amendment controls the five-scene scope. The W1-D03 handover was prese
 ## Isolated delivery
 
 Public playtest at https://makan-ular-family-radio-world3.dappledbramble5.chatgpt.site/. The public response matched the generated HTML byte for byte. The prior World 1 family trial and World 2 Team Fever trial also matched their preserved artifacts.
+
+The Chromium adventure cleared all 13 scenes with SCORE 11,825 and LIFE 3. The five Radio scores were 839, 1,005, 1,254, 1,694 and 2,134. All five perfect-set records, Echo Bell, retry without score banking, AudioContext creation, and persistent Direct Play unlock passed. Standalone World 1 reached its bus ending. Standalone World 2 cleared all four river legs and unlocked MEH MEH. A separate public Chromium session opened all three initial routes by touch and confirmed the World 3 route starts locked. Public Direct Play and viewport checks used a browser-local unlock fixture.
+
+[Rendered evidence](evidence/world-3-family-radio.webp) shows Lantern Harbour, all five Family Radio sets, the van transition and the fifth-set celebration. Captures were reviewed at compact phone scale. Browser checks used emulated viewports and simulated input. No physical-device, native iOS or owner Fun Review was performed.

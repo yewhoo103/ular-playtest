@@ -18,6 +18,7 @@ export async function integrateFamilyRadio({scenes,lift,template,replace}){
 
   let radioFrame=replace(shell,'River Post gameplay','Family Radio cue tracks');
   radioFrame=replace(radioFrame,'<span>DOCKS<b id="deliveries"></b></span>','<span>BEATS<b id="deliveries"></b></span><span>COMBO<b id="combo"></b></span>');
+  radioFrame=replace(radioFrame,'>Cast off!</button>','>Go on air!</button>');
   radioFrame=replace(radioFrame,'Hold SEND to charge.','Tap on the gold line.');
   radioFrame=replace(radioFrame,`    <button id="left" aria-label="Steer left">◀</button><button id="send" aria-label="Hold to charge and release to send">SEND</button>
     <button id="right" aria-label="Steer right">▶</button>`,

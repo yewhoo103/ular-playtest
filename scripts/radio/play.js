@@ -8,7 +8,7 @@ let phase='ready',run=null,film=0,clockBeat=-1,banked=bridge.score,best=bridge.b
 let flash='',flashTime=0,call=null,callTimer=0;
 const pointers=new Map(),keys=new Set();
 const frequencies=[262,330,392];
-const padNames=['BASS','BUBBLE','BELL'];
+const padNames=['BASS','BUR','BELL'];
 
 $('floor').textContent='FAMILY RADIO · '+bridge.floor+' / 5';
 $('scene').textContent=stage.name;

@@ -5,9 +5,6 @@ const lanes=[78,180,282];
 const bob=(n=0)=>Math.round(Math.sin(t*8+n)*3);
 const hitLine=296;
 
-function glow(x,y,color) {
-  r(x-4,y-4,8,8,color);r(x-1,y-11,2,22,color);r(x-11,y-1,22,2,color);
-}
 function awning(x,y) {
   r(x,y,61,43,'#8f665a');r(x+4,y+9,53,23,'#624f67');
   for(let i=0;i<6;i++)r(x+i*10,y,10,8,i%2?'#e88973':'#ffdb9a');

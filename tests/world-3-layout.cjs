@@ -15,6 +15,7 @@ const url=process.env.PLAYTEST_PAGE||'http://127.0.0.1:3140/world-3-family-radio
     assert.equal((await page.goto(url)).status(),200);
     await page.locator('[data-mode=radio]').tap();
     const frame=page.frameLocator('iframe');
+    assert.equal(await frame.locator('#start').textContent(),'Go on air!');
     await frame.locator('#start').tap();
     for(const [width,height] of [[320,568],[390,844],[768,1024],[844,390],[390,650]]){
       await page.setViewportSize({width,height});
