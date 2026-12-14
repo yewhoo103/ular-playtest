@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Longkang Crew</title>
+<style>
+:root{--bank:#f8dfb2;--flow:#12685e;--dark:#273344;--paper:#fff5dc;font-family:monospace;color:var(--dark);background:var(--bank)}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;padding:6px 8px;display:grid;align-items:center}
+main{display:grid;gap:5px;justify-items:center;max-width:810px;width:100%;margin:auto}
+.head,.tools,.guide{width:100%}
+.head{display:grid;gap:1px;text-align:center}
+h1,p{margin:0}
+h1{font-size:clamp(19px,5vw,28px)}
+#number{font-size:11px;letter-spacing:.08em}
+#intro{font-size:12px;line-height:1.2}
+.stats{display:flex;justify-content:center;gap:12px;font-size:12px;font-weight:bold}
+#water{font-size:12px;min-height:15px}
+.guide{display:grid;grid-template-columns:68px 1fr;align-items:center;line-height:1.2;font-size:12px;text-align:left}
+#guide{width:68px;height:36px;image-rendering:pixelated}
+#board{display:grid;grid-template-columns:repeat(var(--size),1fr);gap:2px;width:min(100%,calc(var(--size)*49px));aspect-ratio:1;padding:2px;background:#2f4350;border:2px solid #2f4350;border-radius:5px}
+button{font:bold 12px monospace;color:var(--dark);touch-action:manipulation;cursor:pointer;border:2px solid #283c49;background:#f8eab8;border-radius:4px;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+button:active:not(:disabled){filter:brightness(.83)}
+.tile{position:relative;isolation:isolate;padding:0;min-width:0;background:#b6c5b2;border:0;border-radius:2px}
+.tile[data-type=empty]{background:var(--ground,#5d756e);opacity:1}
+.tile[data-type=empty]::before{content:'';position:absolute;width:7px;height:4px;left:22%;top:26%;background:var(--stone,#85988d);box-shadow:12px 13px 0 var(--stone,#85988d)}
+[data-site=market]{--ground:#846554;--stone:#e0ac70}
+[data-site=garden]{--ground:#547b53;--stone:#a5bf64}
+[data-site=roof]{--ground:#5f597b;--stone:#a995b0}
+[data-site=garden] .tile[data-type=empty]::before{width:6px;height:9px;transform:rotate(15deg)}
+[data-site=roof] .tile[data-type=empty]::before{width:9px;height:3px}
+.tile[data-type=fixed]{background:#e3bb75}
+.tile[data-type=valve]{background:#ccb4e5}
+.tile[data-type=drain],.tile[data-type=pump],.tile[data-type=pot]{background:#f8e5ad}
+.tile[data-type=pump] .hub:after,.tile[data-type=drain] .hub:after,.tile[data-type=pot] .hub:after,.tile[data-type=valve] .hub:after{font-size:12px;font-weight:bold;color:white}
+.tile[data-type=pump] .hub:after{content:'▶'}
+.tile[data-type=drain] .hub:after{content:'↓'}
+.tile[data-type=pot] .hub:after{content:'★'}
+.tile[data-type=valve] .hub:after{content:'×'}
+.tile[data-type=valve][data-open=true] .hub:after{content:'○'}
+.tile[data-type=empty] .hub{visibility:hidden}
+.tile .hub,.tile .arm{position:absolute;display:block;background:#435763;pointer-events:none}
+.tile [hidden]{display:none}
+.tile .hub{width:19px;height:19px;top:50%;left:50%;transform:translate(-50%,-50%);border:2px solid #26394a;display:grid;place-items:center;z-index:1}
+.north,.south{height:50%;width:9px;left:calc(50% - 4.5px)}
+.north{top:0}.south{bottom:0}
+.east,.west{width:50%;height:9px;top:calc(50% - 4.5px)}
+.east{right:0}.west{left:0}
+.tile[data-wet=true] .hub,.tile[data-wet=true] .arm{background:var(--flow)}
+.tile[data-leak=true]{background:#df9b90}
+.tile[data-marked=true]{outline:3px solid #fff4a1;outline-offset:-3px}
+.tools{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:4px}
+#pressure,#next{background:#bfe284}
+#feedback{width:100%;min-height:28px;text-align:center;font-size:12px;line-height:1.2}
+button[hidden]{display:none}
+#retry,#next{grid-column:1/-1}
+@media(max-height:560px){
+  body{padding:3px 7px}
+  main{gap:2px}
+  #board{width:min(100%,calc(var(--size)*46px + 6px))}
+  #intro,.guide{font-size:11px}
+  #feedback{min-height:24px;font-size:11px}
+}
+@media(orientation:landscape) and (max-height:490px){
+  main{grid-template-columns: minmax(274px,1fr) minmax(230px,1fr);column-gap:14px}
+  #board{grid-column:1;grid-row:1/7}
+  .head,.guide,.tools,#feedback,#water{grid-column:2}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div id="number"></div><h1 id="scene"></h1><p id="intro"></p>
+    <div class="stats"><span>SCORE <b id="score"></b></span><span>LIFE <b id="live"></b></span><span>BEST <b id="best"></b></span><span>Turns <b id="turns"></b></span></div>
+  </div>
+  <div class="guide"><canvas id="guide" width="92" height="48" aria-label="Kapas and a member of the ULAR GANG"></canvas><p id="dialogue"></p></div>
+  <div id="board" aria-label="Pipe board"></div>
+  <div id="water"></div>
+  <div class="tools">
+    <button id="preview" type="button" aria-pressed="false">Trace</button>
+    <button id="hint" type="button">Ask Kapas</button>
+    <button id="pressure" type="button">Test flow</button>
+    <button id="retry" type="button" hidden>Retry this drain</button>
+    <button id="next" type="button" hidden></button>
+  </div>
+  <p id="feedback" role="status"></p>
+</main>
+<script>document.addEventListener('contextmenu',event=>event.preventDefault());document.addEventListener('dragstart',event=>event.preventDefault());</script>
+<!-- GAME -->
+</body>
+</html>
